@@ -401,6 +401,10 @@ export type DocxEngineWorkerRequest = {
     maxOutput?: number;
 } | {
     id: number;
+    type: 'textLayer';
+    enabled: boolean;
+} | {
+    id: number;
     type: 'prepare-save';
 } | {
     id: number;
@@ -620,6 +624,17 @@ export type DocxEngineWorkerRequest = {
 export type ResidentEngineWorkerRequestWithoutId = DocxEngineWorkerRequest extends infer Request ? Request extends {
     id: number;
 } ? Omit<Request, 'id'> : never : never;
+/** The font faces a host needs to show page text as HTML, by engine font ID; an alias shares its target's face. */
+export interface DocxPageFonts {
+    faces: Array<{
+        fontId: number;
+        bytes: Uint8Array<ArrayBuffer>;
+    }>;
+    aliases: Array<{
+        fontId: number;
+        target: number;
+    }>;
+}
 export type DocxEngineWorkerResponse = ({
     id: number;
     ok: true;
@@ -627,6 +642,9 @@ export type DocxEngineWorkerResponse = ({
         font: ArrayBuffer;
         payload?: ArrayBuffer;
     };
+    pageFonts?: DocxPageFonts;
+    /** The faces `pageFonts` answers with changed; sent only while the text layer is on. */
+    pageFontsChanged?: true;
     commandInitial?: DocxCommandInitReply;
     commandAck?: DocxCommandAck;
     commandFrame?: {

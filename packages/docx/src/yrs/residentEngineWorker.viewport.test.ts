@@ -58,7 +58,7 @@ function commandFrames(options: { cell?: boolean; range?: boolean; splitEnd?: bo
     selectionPage: undefined, selectionNavigation: undefined,
     pendingOffscreenPageIds: new Set<string>(), activeOffscreenPageIds: new Set<string>(),
     selectionQueries: undefined as { frameEpoch: number; queries: ReturnType<typeof createDisplayListQueries> } | undefined,
-    pendingUpdates: [], glyphCache: {}, laidOutReservations: undefined as DocxFrameReservations | undefined,
+    pendingUpdates: [], glyphCache: {}, offscreenPaintText: true, laidOutReservations: undefined as DocxFrameReservations | undefined,
   };
   const advance = (expected: number, changed: number[] = []) => {
     delta = { full: expected === 0, baseFrameEpoch: expected, frameEpoch: ++revision, pageCount: pages.length,
@@ -133,7 +133,7 @@ function commandFrames(options: { cell?: boolean; range?: boolean; splitEnd?: bo
   const dependencies = { engine, fonts: new ResidentSessionFonts(engine), init, revision: 0,
     relayout() { state.layoutDirty = true; relaidBuild = true; },
     preparedFonts: new WeakMap(), registerCommandFonts, GlyphCache,
-    commandFontSlots: null, openProgressiveFonts: () => null, setProgressiveFonts() {},
+    commandFontSlots: null, openProgressiveFonts: () => null, setProgressiveFonts() {}, rememberPageFonts() {},
     reply() {}, intactBackBuffers: new Map(), forgetRequirementsCache() {},
     retainedLayoutVersion: null, fontRequirements: null,
     loadRustDisplayListQueryEngine: async () => null, loadedRustDisplayListQueryEngine: () => null,

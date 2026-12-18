@@ -30,7 +30,8 @@ The deprecated `legacySyncApi` prop enables the synchronous API. It stays availa
 through 0.x and is planned for removal in 1.0.0. See [Migrating to 0.5](./migrating-to-0-5).
 Without `onSave`, File > Save downloads the edited bytes. Configure
 [fonts](./packages#fonts) before mounting the DOCX editor for consistent text
-measurement and pagination.
+measurement and pagination. `textRendering="dom"` shows page text as HTML
+instead of painting it, so it stays sharp at any zoom; it is off by default.
 
 The spreadsheet and presentation editors take a `Uint8Array` or an `ArrayBuffer`:
 

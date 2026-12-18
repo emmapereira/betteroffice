@@ -22,6 +22,7 @@ export declare class DocxSourceWorkerClient extends ResidentEngineWorkerClient {
     private fontListeners;
     private memoryListeners;
     private requirementsListeners;
+    private pageFontListeners;
     private presentedFontsRevision;
     private cutReservation;
     constructor(worker?: ResidentEngineWorkerPort);
@@ -47,6 +48,8 @@ export declare class DocxSourceWorkerClient extends ResidentEngineWorkerClient {
     onFontRequirementsHint(listener: (hint: {
         wholeFaces: boolean;
     }) => void): () => void;
+    /** Called when the faces `textLayer` answers with changed. */
+    onPageFontsChange(listener: () => void): () => void;
     onMemory(listener: (samples: WasmModuleMemory[]) => void): () => void;
     frameRequestPending(reads?: boolean): boolean;
     protected request(...args: Parameters<ResidentEngineWorkerClient['request']>): Promise<{
@@ -56,6 +59,8 @@ export declare class DocxSourceWorkerClient extends ResidentEngineWorkerClient {
             font: ArrayBuffer;
             payload?: ArrayBuffer;
         };
+        pageFonts?: import("./residentEngineWorkerProtocol").DocxPageFonts;
+        pageFontsChanged?: true;
         commandInitial?: import("./residentCommandProtocol").DocxCommandInitReply;
         commandAck?: import("./residentCommandProtocol").DocxCommandAck;
         commandFrame?: {

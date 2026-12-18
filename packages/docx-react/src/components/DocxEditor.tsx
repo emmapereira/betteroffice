@@ -249,6 +249,11 @@ export interface DocxEditorBaseProps extends DocxEditorPluginProps {
    * @experimental
    */
   experimentalPrewarm?: boolean;
+  /**
+   * `'dom'` shows page text as HTML over pages painted without it, as sharp as the
+   * page around it at any zoom. Read when a document opens. Defaults to `'canvas'`.
+   */
+  textRendering?: 'canvas' | 'dom';
   /** Pre-parsed document (alternative to documentBuffer) */
   document?: Document | null;
   /**

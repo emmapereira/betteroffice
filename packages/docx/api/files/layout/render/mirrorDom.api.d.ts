@@ -66,11 +66,17 @@ export interface MirrorLabels {
     /** word a visible list bullet reads as, e.g. "bullet"; without it a bullet stays hidden */
     bullet?: string;
 }
+/** Shows the mirror's shaped text, word by word, over a page painted without it. */
+export interface MirrorVisibleText {
+    /** The CSS family a host loaded for an engine font ID, if it has. */
+    fontFamily?: (fontId: number) => string | undefined;
+}
 export interface BuildMirrorPageOptions {
     /** document to create elements in (default: global document) */
     document?: Document;
     /** localized aria-labels for page/header/footer wrappers */
     labels?: MirrorLabels;
+    visibleText?: MirrorVisibleText;
 }
 /** Whether `buildMirrorPage(page)` may hold a table header cell, which cells on other pages may name; a cell marked as a header with nothing to read reads as a plain cell. */
 export declare function mirrorPageHasHeaderCells(page: DisplayPage): boolean;

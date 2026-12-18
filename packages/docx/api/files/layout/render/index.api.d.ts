@@ -8,7 +8,7 @@ import type { DisplayList } from './displayList';
 export type { DisplayList, DisplayBounds, DisplayPage, DisplayPrimitive, DocAttrs, HfRegion, TableCellRef, TextRunPrimitive, GlyphRunPrimitive, PositionedGlyph, RectPrimitive, LinePrimitive, ImagePrimitive, DecorationPrimitive, } from './displayList';
 export { GlyphCache, type GlyphCacheOptions, type GlyphOutline, type GlyphOutlineProvider, } from '../../../../../shared/glyphCache';
 export { loadGlyphOutlineProvider } from './glyphOutlineWasm';
-export { buildMirrorPage, buildMirrorPageLinks, buildMirrorPageText, displayPageHoldsMirrorId, mirrorPageHasHeaderCells, mirrorPageHasTabStops, reduceMirrorToLinks, reduceMirrorToText, updateMirrorPage, MIRROR_CLASS_NAMES, type BuildMirrorPageOptions, type MirrorLabels, } from './mirrorDom';
+export { buildMirrorPage, buildMirrorPageLinks, buildMirrorPageText, displayPageHoldsMirrorId, mirrorPageHasHeaderCells, mirrorPageHasTabStops, reduceMirrorToLinks, reduceMirrorToText, updateMirrorPage, MIRROR_CLASS_NAMES, type BuildMirrorPageOptions, type MirrorVisibleText, type MirrorLabels, } from './mirrorDom';
 export { applyInteractiveSdtFocus, buildInteractiveOverlayPage, interactiveOverlayHasTabStops, type BuildInteractiveOverlayOptions, type InteractiveOverlayLabels, } from './interactiveOverlay';
 export { drawDisplayPage, drawGlyphRunPrimitive, drawPrimitive, presentDisplayPageBackBuffer, presentOffscreenPageBackBuffer, rasterizeDisplayPageToBackBuffer, rasterizeDisplayListPages, sizeCanvasForPage, type DrawPageOptions, type ImageResolver, type PageCanvasLike, type PageCanvasBuffer, } from './canvasBackend';
 export { fontSizePxFromShorthand, glyphRunRect, lineRect, textRunRect, type GeoRect, } from './displayListGeometry';

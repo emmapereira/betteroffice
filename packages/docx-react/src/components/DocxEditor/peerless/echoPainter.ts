@@ -38,6 +38,8 @@ export interface PeerlessPredictedCaret {
 export interface PeerlessEchoPainterOptions {
   canvasForPage(page: DocxCommandPageIdentity): HTMLCanvasElement | null;
   onPaint?(predicted?: PeerlessPredictedCaret): void;
+  /** Told the device-pixel band a typed line is painted in on `canvas`, and `null` once the page shows its frame again. */
+  onEchoLine?(canvas: HTMLCanvasElement | null, band?: { x: number; y: number; width: number; height: number }): void;
   /** Asks the worker to send everything again, here the glyph sets a context names but never arrived. */
   requestFullFrame?(): void;
 }
@@ -248,6 +250,7 @@ export function createEchoPainter(options: PeerlessEchoPainterOptions): Peerless
     }
     paintedPage = undefined;
     paintedRect = undefined;
+    options.onEchoLine?.(null);
   }
 
   function closeStaged(keep?: DocxCommandFrame['payload']['stagedPresentation']): void {
@@ -421,6 +424,7 @@ export function createEchoPainter(options: PeerlessEchoPainterOptions): Peerless
         from = to;
       }
     } finally { ctx.restore(); }
+    options.onEchoLine?.(canvas, line.device);
     const predicted = predictedCaret(pending, placed);
     options.onPaint?.(predicted);
   }

@@ -267,6 +267,7 @@ export type DocxEngineWorkerHostModule = {
 export type DocxEngineWorkerRequest =
   | { id: number; type: 'warm'; hostModule?: true }
   | { id: number; type: 'decodeFontFace'; bytes: ArrayBuffer; codec: string; dict?: ArrayBuffer; maxOutput?: number }
+  | { id: number; type: 'textLayer'; enabled: boolean }
   | { id: number; type: 'prepare-save' }
   | { id: number; type: 'openSource'; source: DocxSourceOpenRequest }
   | { id: number; type: 'previewSource'; preview: DocxSourcePreviewOptions & { layoutInput: string } }
@@ -446,11 +447,20 @@ export type ResidentEngineWorkerRequestWithoutId = DocxEngineWorkerRequest exten
     : never
   : never;
 
+/** The font faces a host needs to show page text as HTML, by engine font ID; an alias shares its target's face. */
+export interface DocxPageFonts {
+  faces: Array<{ fontId: number; bytes: Uint8Array<ArrayBuffer> }>;
+  aliases: Array<{ fontId: number; target: number }>;
+}
+
 export type DocxEngineWorkerResponse = (
   | {
       id: number;
       ok: true;
       decodedFontFace?: { font: ArrayBuffer; payload?: ArrayBuffer };
+      pageFonts?: DocxPageFonts;
+      /** The faces `pageFonts` answers with changed; sent only while the text layer is on. */
+      pageFontsChanged?: true;
       commandInitial?: DocxCommandInitReply;
       commandAck?: DocxCommandAck;
       commandFrame?: { session: string; incarnation: number; epoch: number; frame: DocxCommandFrame };

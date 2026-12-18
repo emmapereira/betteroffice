@@ -44,6 +44,7 @@ export {
   updateMirrorPage,
   MIRROR_CLASS_NAMES,
   type BuildMirrorPageOptions,
+  type MirrorVisibleText,
   type MirrorLabels,
 } from './mirrorDom';
 
