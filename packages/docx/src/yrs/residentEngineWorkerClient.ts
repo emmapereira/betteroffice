@@ -30,6 +30,7 @@ import type {
   DocxEngineWorkerRequest,
   ResidentEngineWorkerRequestWithoutId,
   DocxEngineWorkerResponse,
+  DocxPageFonts,
   ResidentProposalOperation,
   ResidentProposalResponse,
 } from './residentEngineWorkerProtocol';
@@ -195,6 +196,15 @@ export class ResidentEngineWorkerClient implements DocxCommandClient {
       dictionary === undefined ? [encoded] : [encoded, dictionary]);
     if (!response.decodedFontFace) throw new ResidentWorkerFailureError('Document worker omitted the decoded font');
     return response.decodedFontFace;
+  }
+
+  /**
+   * Leaves page text off the canvas while `enabled`, for a host that shows it as HTML, and
+   * answers with the font faces that text needs.
+   */
+  async textLayer(enabled: boolean): Promise<DocxPageFonts> {
+    const response = await this.request({ type: 'textLayer', enabled });
+    return response.pageFonts ?? { faces: [], aliases: [] };
   }
 
   protected readonly pending = new Map<number, PendingRequest>();

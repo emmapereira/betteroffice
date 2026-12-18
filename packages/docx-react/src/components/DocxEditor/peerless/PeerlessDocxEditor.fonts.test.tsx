@@ -113,7 +113,7 @@ async function openFontConnection(hold = false, fontKeys: readonly string[] = ['
     customWorkerFontFaces,
     decodeSvgMedia,
     createDocxCommandConnection,
-    discardCommandPresentation: () => {},
+    discardCommandPresentation: () => {}, textFonts: null,
     settings: { current: { readOnly: false, fonts: configured.fonts, preloadFontScripts: configured.fill, measurementFontProvider: configured.provider } }, identity: {}, retained: {}, retainedObjects: {}, pageIndexes: {}, prepared: {}, geometrySources: {},
   };
   const open = new Function(...Object.keys(dependencies), `${body}\nreturn open;`)(...Object.values(dependencies)) as

@@ -27,6 +27,7 @@ export class DocxSourceWorkerClient extends ResidentEngineWorkerClient {
   private fontListeners = new Set<(event: DocxFontEnvironmentEvent) => void>();
   private memoryListeners = new Set<(samples: WasmModuleMemory[]) => void>();
   private requirementsListeners = new Set<(hint: { wholeFaces: boolean }) => void>();
+  private pageFontListeners = new Set<() => void>();
   private presentedFontsRevision = 0;
   private cutReservation: { bytes?: number } | null = null;
 
@@ -42,6 +43,7 @@ export class DocxSourceWorkerClient extends ResidentEngineWorkerClient {
     source.fontListeners = new Set();
     source.memoryListeners = new Set();
     source.requirementsListeners = new Set();
+    source.pageFontListeners = new Set();
     source.presentedFontsRevision = 0;
     source.observe();
     return source;
@@ -67,6 +69,9 @@ export class DocxSourceWorkerClient extends ResidentEngineWorkerClient {
         if (identity && event.session === identity.session && event.incarnation === identity.incarnation && event.epoch === identity.epoch) {
           for (const listener of this.fontListeners) { try { listener(structuredClone(event)); } catch {} }
         }
+      }
+      if (response.ok && response.pageFontsChanged) {
+        for (const listener of this.pageFontListeners) { try { listener(); } catch {} }
       }
       if (response.ok && response.fontRequirementsHint) {
         const hint = response.fontRequirementsHint;
@@ -185,6 +190,12 @@ export class DocxSourceWorkerClient extends ResidentEngineWorkerClient {
   onFontRequirementsHint(listener: (hint: { wholeFaces: boolean }) => void): () => void {
     this.requirementsListeners.add(listener);
     return () => { this.requirementsListeners.delete(listener); };
+  }
+
+  /** Called when the faces `textLayer` answers with changed. */
+  onPageFontsChange(listener: () => void): () => void {
+    this.pageFontListeners.add(listener);
+    return () => { this.pageFontListeners.delete(listener); };
   }
 
   onMemory(listener: (samples: WasmModuleMemory[]) => void): () => void {

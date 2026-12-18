@@ -71,6 +71,7 @@ import { useControllableBoolean } from '../hooks/useControllableBoolean';
 import { useInitialPageFit } from '../hooks/useInitialPageFit';
 import { useWorkerNavigation } from './useWorkerNavigation';
 import { MirrorLinkRouteContext, useMirrorLinkRoute } from '../mirrorLinkRoute';
+import { PageTextFonts, PageTextFontsContext } from '../pageTextLayer';
 import { createWorkerSearch } from './workerSearch';
 import { createDeferredRelease } from './deferredRelease';
 import { FindReplaceDialog } from '../../dialogs/FindReplaceDialog';
@@ -180,6 +181,8 @@ export const PeerlessDocxEditor = forwardRef<DocxEditorRef, DocxEditorProps>(fun
   const openContext = useRef<{ signal: AbortSignal; getRasterScale?: () => number } | null>(null);
   const sourceComments = useRef<NonNullable<DocxEditorProps['comments']>>([]);
   const [zoom, setZoom] = useState(() => clampZoom(initialZoom ?? 1));
+  const [textFonts] = useState(() => props.textRendering === 'dom' ? new PageTextFonts() : null);
+  useEffect(() => () => textFonts?.clear(), [textFonts]);
   const { t } = useTranslation();
   const [tableGridlines, setTableGridlines] = useState(props.showTableGridlines === true);
   const [dragSelecting, setDragSelecting] = useState(false);
@@ -639,8 +642,20 @@ export const PeerlessDocxEditor = forwardRef<DocxEditorRef, DocxEditorProps>(fun
     const client = (resume ? null : takePreloadedResidentEngineWorker()) ?? new ResidentEngineWorkerClient();
     const collaboration = workerCollaboration.begin(client);
     worker.current = client;
+    const refreshTextFonts = () => {
+      if (!textFonts) return;
+      void client.textLayer(true).then((fonts) => {
+        if (worker.current === client && !signal.aborted) return textFonts.apply(fonts);
+      }).catch(() => {});
+    };
+    refreshTextFonts();
+    const stopPageFonts = textFonts ? client.onPageFontsChange(() => {
+      if (worker.current === client && !signal.aborted) refreshTextFonts();
+    }) : () => {};
     const stopFonts = client.onFontEnvironment(event => {
-      if (worker.current === client && !signal.aborted) controller.fontEnvironment(event);
+      if (worker.current !== client || signal.aborted) return;
+      controller.fontEnvironment(event);
+      refreshTextFonts();
     });
     const stopMemory = client.onMemory(samples => {
       if (worker.current === client && !signal.aborted) controller.memory(samples);
@@ -685,7 +700,7 @@ export const PeerlessDocxEditor = forwardRef<DocxEditorRef, DocxEditorProps>(fun
       signal.removeEventListener('abort', abort);
       if (releaseResident.current === abort) releaseResident.current = null;
       svgImages?.close();
-      stopFonts(); stopMemory(); stopRequirements(); disposeFonts(); client.destroy();
+      stopFonts(); stopPageFonts(); stopMemory(); stopRequirements(); disposeFonts(); client.destroy();
       if (worker.current === client) { worker.current = null; fontAbort.current?.abort(); fontJob.current = null; fontSource.current = null; }
     };
     signal.addEventListener('abort', abort, { once: true });
@@ -893,7 +908,7 @@ export const PeerlessDocxEditor = forwardRef<DocxEditorRef, DocxEditorProps>(fun
       svgImages?.close();
       disposeFonts();
     }
-  }, [controller, workerCollaboration.openOptions, workerCollaboration.begin, workerCollaboration.opened]);
+  }, [controller, workerCollaboration.openOptions, workerCollaboration.begin, workerCollaboration.opened, textFonts]);
   const openConnection = useCallback((input: PeerlessDocumentSource, signal: AbortSignal, getRasterScale?: () => number) => {
     signal.throwIfAborted();
     active.current = null;
@@ -1614,7 +1629,7 @@ export const PeerlessDocxEditor = forwardRef<DocxEditorRef, DocxEditorProps>(fun
         onEdit={(displayText, href) => { void propertyDialogs.applyPopupLink(displayText, href, hyperlinkPopup?.tooltip).then(applied => { if (applied) setHyperlinkPopup(null); }); }}
         onRemove={() => { void propertyDialogs.removeLinkAtCaret().then(applied => { if (applied) { setHyperlinkPopup(null); toast(t('editor.linkRemoved')); } }); }} />
       {shellState.status === 'failed' && shellState.error ? <ParseError message={shellState.error.message} recoveryFailed={shellState.recoveryFailed} /> : sessionOptions ? (
-        <MirrorLinkRouteContext.Provider value={mirrorLinkRoute}><PeerlessPagedEditor sessionOptions={sessionOptions} zoom={zoom} fitToWidth={!!fitted} onReady={onReady} autoFocus={!effectiveReadOnly} inputRef={documentInput}
+        <PageTextFontsContext.Provider value={textFonts}><MirrorLinkRouteContext.Provider value={mirrorLinkRoute}><PeerlessPagedEditor sessionOptions={sessionOptions} zoom={zoom} fitToWidth={!!fitted} onReady={onReady} autoFocus={!effectiveReadOnly} inputRef={documentInput}
           overlay={workerCollaboration.overlay(displayWindow)}
           displayWindow={displayWindow} onDisplayWindowChange={showWindow} onClipboard={onClipboard} onPasteFragment={onPasteFragment} pasteOptions={props.pasteOptions !== false && (props.mode ?? shellState.mode) !== 'suggesting'} onReplacePasteFragment={onReplacePasteFragment} pasteRecorder={pasteRecorder} highlights={searchState.highlights} onNavigateCell={controller.navigateCell} onPartPoint={onPartPoint} onDragSelectionChange={dragSelection} pictures={pictureMoves} tables={tableResize}
           pageMirror={props.pageMirror} unbuiltPageMirror={props.unbuiltPageMirror} readPageTexts={readPageTexts} mirrorReadBlocked={mirrorReadBlocked} scrollToPage={navigation.scrollToPage} pageOverlays={<>
@@ -1626,7 +1641,7 @@ export const PeerlessDocxEditor = forwardRef<DocxEditorRef, DocxEditorProps>(fun
                 '--docx-paragraph-flash-color': paragraphFlash.color, '--docx-paragraph-flash-duration': `${paragraphFlash.durationMs}ms`,
               } as CSSProperties} />)}
             </div>}
-          </>} /></MirrorLinkRouteContext.Provider>
+          </>} /></MirrorLinkRouteContext.Provider></PageTextFontsContext.Provider>
       ) : hasSource ? null : placeholder ?? <DefaultPlaceholder />}
     </div>} />
     {props.autosave !== undefined && !props.collaboration && <AutosaveBridge props={props} controller={controller} document={sourceGeneration}

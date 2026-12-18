@@ -17,6 +17,7 @@ import { coalesceInputDrafts, holdInputForCoalescing } from '../peerless/inputCo
 import type { Document } from '@betteroffice/docx/types/document';
 import { createInputAdmission, type PeerlessInputAdmission } from '../peerless/inputAdmission';
 import { createPeerlessViewStore, type PeerlessFrameGeometry, type PeerlessProvisionalCaret, type PeerlessViewStore } from '../peerless/viewStore';
+import { coverEchoLine } from '../pageTextLayer';
 import type { CommandTicket } from '../../../../../../shared/office-session/commands/types';
 
 type ResidentEdit = DocxCommandConnection['client']['call']['edit'];
@@ -169,7 +170,7 @@ export function usePeerlessEditSession(
           if (echoCaret && viewStore.getSnapshot().provisionalCaret === echoCaret) viewStore.setProvisionalCaret(null);
           echoCaret = undefined;
         };
-        const echoPainter = createEchoPainter({ canvasForPage, requestFullFrame, onPaint: (predicted) => {
+        const echoPainter = createEchoPainter({ canvasForPage, requestFullFrame, onEchoLine: coverEchoLine, onPaint: (predicted) => {
           if (!predicted) { clearEchoCaret(); return; }
           const bounds = viewStore.getSnapshot().geometry?.pages.find((item) => item.page.pageIndex === predicted.pageIndex)?.bounds;
           if (!bounds) { clearEchoCaret(); return; }

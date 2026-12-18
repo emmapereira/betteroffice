@@ -6,6 +6,7 @@ import type {
   DisplayPage,
   DisplayPrimitive,
   DisplayTableMetadata,
+  GlyphRunPrimitive,
   HfRegion,
   NoteRegion,
   NoteRegionNote,
@@ -95,6 +96,13 @@ interface MirrorBuildCtx {
    * element id for the note's doc-backlink to target.
    */
   noteRefIds: Set<string>;
+  visibleText?: MirrorVisibleText;
+}
+
+/** Shows the mirror's shaped text, word by word, over a page painted without it. */
+export interface MirrorVisibleText {
+  /** The CSS family a host loaded for an engine font ID, if it has. */
+  fontFamily?: (fontId: number) => string | undefined;
 }
 
 export interface BuildMirrorPageOptions {
@@ -102,6 +110,7 @@ export interface BuildMirrorPageOptions {
   document?: Document;
   /** localized aria-labels for page/header/footer wrappers */
   labels?: MirrorLabels;
+  visibleText?: MirrorVisibleText;
 }
 
 function pageRegionPrimitives(page: DisplayPage): DisplayPrimitive[] {
@@ -572,7 +581,7 @@ function renderMirrorPage(
       layer.widgets.filter((widget) => widget.occluded).flatMap((widget) => widget.primitives)
     )
   );
-  const ctx: MirrorBuildCtx = { labels, noteRefIds: new Set(), occludedWidgets };
+  const ctx: MirrorBuildCtx = { labels, noteRefIds: new Set(), occludedWidgets, visibleText: options.visibleText };
   const claimed = new Set<string>();
   const counts = new Map<string, number>();
   let order = 0;
@@ -668,7 +677,7 @@ function renderMirrorPage(
   );
   const front = pageBorders.filter((p) => p.zOrder !== 'back').map(border);
 
-  applyMirrorPageAttributes(pageEl, page, labels);
+  applyMirrorPageAttributes(pageEl, page, labels, Boolean(options.visibleText));
   const contentEl = previous?.content ?? doc.createElement('div');
   contentEl.className = MIRROR_CLASS_NAMES.content;
   contentEl.style.position = 'absolute';
@@ -706,7 +715,8 @@ function renderMirrorPage(
 function applyMirrorPageAttributes(
   pageEl: HTMLElement,
   page: DisplayPage,
-  labels: MirrorLabels | undefined
+  labels: MirrorLabels | undefined,
+  visibleText: boolean
 ): void {
   pageEl.className = MIRROR_CLASS_NAMES.page;
   pageEl.setAttribute('role', 'document');
@@ -721,7 +731,8 @@ function applyMirrorPageAttributes(
   pageEl.style.position = 'relative';
   pageEl.style.width = `${page.width}px`;
   pageEl.style.height = `${page.height}px`;
-  pageEl.style.opacity = '0';
+  pageEl.style.opacity = visibleText ? '' : '0';
+  pageEl.style.visibility = visibleText ? 'hidden' : '';
   pageEl.style.pointerEvents = 'none';
 }
 
@@ -1250,6 +1261,7 @@ function coversItsText(run: HTMLElement, text: Text): boolean {
  */
 function joinTextRunElement(open: HTMLElement, next: HTMLElement): boolean {
   if (open.tagName !== next.tagName || open.id || next.id) return false;
+  if (open.dataset.visibleText !== undefined && /\s$/.test(open.textContent ?? '')) return false;
   const openText = open.firstChild;
   const nextText = next.firstChild;
   if (open.childNodes.length !== 1 || next.childNodes.length !== 1) return false;
@@ -1261,6 +1273,19 @@ function joinTextRunElement(open: HTMLElement, next: HTMLElement): boolean {
   (openText as Text).appendData((nextText as Text).data);
   open.dataset.docEnd = next.dataset.docEnd;
   return true;
+}
+
+function applyVisibleGlyphRun(el: HTMLElement, p: GlyphRunPrimitive, visibleText: MirrorVisibleText): void {
+  el.dataset.visibleText = '';
+  el.dataset.fontId = String(p.fontId);
+  const first = p.glyphs[0];
+  if (first) el.dataset.baseline = String(first.y - glyphRunRect(p).y);
+  const family = visibleText.fontFamily?.(p.fontId);
+  if (family) el.style.fontFamily = JSON.stringify(family);
+  el.style.color = p.color;
+  el.style.whiteSpace = 'pre';
+  el.style.setProperty('font-synthesis', 'none');
+  el.style.visibility = 'visible';
 }
 
 /**
@@ -1567,6 +1592,7 @@ function createMirrorPrimitive(
       applyParagraphMarkGlyph(el, p);
       applyListMarker(el, p, ctx);
       applyDocAttrs(el, p);
+      if (ctx.visibleText && !p.listMarkerBullet) applyVisibleGlyphRun(el, p, ctx.visibleText);
       return el;
     }
     case 'rect': {

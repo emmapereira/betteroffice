@@ -481,6 +481,38 @@ describe('Canvas glyph baselines', () => {
   });
 });
 
+describe('Canvas skipped text', () => {
+  const run: GlyphRunPrimitive = {
+    kind: 'glyphRun', fontId: 1, size: 16, color: '#000000', text: 'ab',
+    docStart: 1, docEnd: 3,
+    glyphs: [{ id: 1, x: 10, y: 100, cluster: 0 }, { id: 2, x: 18, y: 100, cluster: 1 }],
+  };
+  const glyphCache = {
+    get: () => ({ path: { width: 2048, height: 2048 }, upem: 2048 }),
+  } as unknown as GlyphCache;
+
+  it('paints a glyph run only while text is not skipped', async () => {
+    const fills = async (skipText: boolean) => {
+      const { ctx } = recordingContext(new Map());
+      let count = 0;
+      ctx.fill = () => { count++; };
+      ctx.fillText = () => { count++; };
+      await drawPrimitive(ctx, run, { glyphCache, skipText });
+      return count;
+    };
+    expect(await fills(false)).toBe(run.glyphs.length);
+    expect(await fills(true)).toBe(0);
+  });
+
+  it('still paints a bullet', async () => {
+    const { ctx } = recordingContext(new Map());
+    let count = 0;
+    ctx.fill = () => { count++; };
+    await drawPrimitive(ctx, { ...run, listMarker: true, listMarkerBullet: true }, { glyphCache, skipText: true });
+    expect(count).toBe(run.glyphs.length);
+  });
+});
+
 describe('Canvas text-run slot clipping', () => {
   it('clips a Rust-shaped run from a synthetic mixed-family line', async () => {
     const list = syntheticMixedFamilyDisplayList();

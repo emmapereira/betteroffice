@@ -51,7 +51,7 @@ import type {
 } from './residentCommandProtocol';
 import type { CollaborationCursor } from '../collaboration/types';
 import type { Comment } from '../types/content';
-import type { YrsLoc, YrsRegionLayoutProgress, YrsRenderEnv, YrsResidentCaretRect, YrsResidentWorkerSnapshot } from './index';
+import type { YrsLoc, YrsRegionLayoutProgress, YrsRenderEnv, YrsResidentCaretRect, YrsResidentFontRegistration, YrsResidentWorkerSnapshot } from './index';
 import { createDisplayListQueries, onDisplayListQuerySourceFailure } from '../layout/render/displayListQueries';
 import { canvasPageStack } from '../layout/render/canvasPageMetrics';
 import {
@@ -738,6 +738,7 @@ function bindResidentCommands(init: DocxCommandInitRequest): DocxCommandHost {
             setProgressiveFonts(null);
             const registered = registerCommandFonts(engine, faces);
             if (registered.ids.some(id => id === null)) throw new Error('Worker font registration failed');
+            rememberPageFonts(faces, registered.ids);
             commandFontSlots = {
               ids: registered.ids,
               substituteOf: faces.map((font) => font instanceof Uint8Array ? undefined : font.substituteOf),
@@ -1044,6 +1045,7 @@ function bindResidentCommands(init: DocxCommandInitRequest): DocxCommandHost {
         const failedImages = new Set<string>();
         const rasterOptions = {
           glyphCache,
+          skipText: !offscreenPaintText,
           async resolveImage(source: string) {
             const hosted = hostImages.get(source);
             if (hosted) return hosted;
@@ -1484,6 +1486,40 @@ function releaseWholeFaceRequests(): void {
   if (held) requestWholeFaces(held);
 }
 let commandFontSlots: { ids: (number | null)[]; substituteOf: (number | undefined)[] } | null = null;
+let offscreenPaintText = true;
+const pageFontFaces = new Map<number, Uint8Array>();
+const pageFontAliases = new Map<number, number>();
+let pageFontsChangedTimer: ReturnType<typeof setTimeout> | null = null;
+
+/** Tells a host showing page text as HTML that the faces it loaded changed. */
+function announcePageFonts(): void {
+  if (offscreenPaintText || pageFontsChangedTimer !== null) return;
+  pageFontsChangedTimer = setTimeout(() => {
+    pageFontsChangedTimer = null;
+    reply({ id: 0, ok: true, pageFontsChanged: true });
+  }, 50);
+}
+
+function notePageFontOutlines(fontId: number, bytes: Uint8Array): void {
+  if (offscreenPaintText) return;
+  pageFontFaces.set(fontId, bytes.slice());
+  announcePageFonts();
+}
+
+function rememberPageFonts(faces: readonly YrsResidentFontRegistration[], ids: readonly (number | null)[]): void {
+  pageFontFaces.clear();
+  pageFontAliases.clear();
+  faces.forEach((face, index) => {
+    const id = ids[index];
+    if (id === null || id === undefined) return;
+    if (face instanceof Uint8Array) pageFontFaces.set(id, face.slice());
+    else {
+      const target = ids[face.substituteOf];
+      if (target !== null && target !== undefined && target !== id) pageFontAliases.set(id, target);
+    }
+  });
+  announcePageFonts();
+}
 let echoGlyphGeneration = 0;
 const offscreenCanvases = new Map<string, OffscreenCanvas>();
 const offscreenBackBuffers = new Map<string, OffscreenCanvas>();
@@ -1656,6 +1692,7 @@ function classify(request: ScheduledRequest): SchedulerMessage {
       return { lane: 'input', mutates: true, run };
     case 'warm':
     case 'decodeFontFace':
+    case 'textLayer':
       return { lane: 'input', run };
     case 'documentRead':
       return {
@@ -1717,7 +1754,7 @@ async function runRequest(request: ScheduledRequest): Promise<void> {
     if (commandHost && request.type !== 'edit' && request.type !== 'checkpoint' &&
       request.type !== 'commandInit' && request.type !== 'requestFullFrame' &&
       request.type !== 'commandUpdate' && request.type !== 'buildPages' && request.type !== 'commandViewport' &&
-      request.type !== 'decodeFontFace') {
+      request.type !== 'decodeFontFace' && request.type !== 'textLayer') {
       await commandHost.withFrameWork(() => handle(request));
     } else await handle(request);
     primeSaveSeedStatesOnce();
@@ -1792,6 +1829,16 @@ function trapped(id: number, error: Error): void {
 }
 
 async function handle(request: ScheduledRequest): Promise<void> {
+  if (request.type === 'textLayer') {
+    const changed = offscreenPaintText === request.enabled;
+    offscreenPaintText = !request.enabled;
+    if (changed && offscreenCanvases.size > 0) await replayOffscreen(true);
+    reply({ id: request.id, ok: true, pageFonts: {
+      faces: [...pageFontFaces].map(([fontId, bytes]) => ({ fontId, bytes: bytes.slice() })),
+      aliases: [...pageFontAliases].map(([fontId, target]) => ({ fontId, target })),
+    } });
+    return;
+  }
   if (request.type === 'decodeFontFace') {
     try {
       await preloadEditWasm();
@@ -3113,6 +3160,7 @@ function hydrate(
     fontsRevision = -1;
     if (commandFonts) {
       const registered = registerCommandFonts(session, snapshot.fonts);
+      rememberPageFonts(snapshot.fonts, registered.ids);
       commandFontSlots = {
         ids: registered.ids,
         substituteOf: snapshot.fonts.map((font) => font instanceof Uint8Array ? undefined : font.substituteOf),
@@ -3429,7 +3477,10 @@ function openProgressiveFonts(
   }
   const fonts = new ResidentProgressiveFonts(
     specs, slots.ids, slots.substituteOf,
-    { updateFontOutlines: (fontId, bytes) => owner.updateFontOutlines(fontId, bytes) },
+    { updateFontOutlines: (fontId, bytes) => {
+      owner.updateFontOutlines(fontId, bytes);
+      notePageFontOutlines(fontId, bytes);
+    } },
     async (encoded, maxOutput) => {
       if (trap) throw trap;
       try {
@@ -4149,7 +4200,7 @@ async function replayOffscreen(
       rasterizePage(
         resolvedBuffer,
         page,
-        { glyphCache: glyphCache ?? undefined, ...(images ? { resolveImage: images.resolve } : {}) },
+        { glyphCache: glyphCache ?? undefined, skipText: !offscreenPaintText, ...(images ? { resolveImage: images.resolve } : {}) },
         offscreenDpr,
         offscreenZoom
       ).then(() => ({ canvas, buffer: resolvedBuffer, pageId }))

@@ -7,7 +7,7 @@ import type { YrsEngineApplyProfile, YrsResidentCaretSnapshot, YrsResidentWorker
 import type { CollaborationCursor } from '../collaboration/types';
 import type { CollaborationTextInsertion } from '../collaboration/types';
 import type { ResidentCaretPaintStyle } from './residentCaret';
-import type { DocxDocumentRead, DocxDocumentReadValues, DocxEngineWorkerHostModule, DocxEngineWorkerRequest, ResidentEngineWorkerRequestWithoutId, DocxEngineWorkerResponse, ResidentProposalOperation, ResidentProposalResponse } from './residentEngineWorkerProtocol';
+import type { DocxDocumentRead, DocxDocumentReadValues, DocxEngineWorkerHostModule, DocxEngineWorkerRequest, ResidentEngineWorkerRequestWithoutId, DocxEngineWorkerResponse, DocxPageFonts, ResidentProposalOperation, ResidentProposalResponse } from './residentEngineWorkerProtocol';
 import type { DocxProposalRegistryState } from './proposals';
 import type { WasmModuleMemory } from '../wasm/loadWasmAsset';
 import type { Comment } from '../types/content';
@@ -118,6 +118,11 @@ export declare class ResidentEngineWorkerClient implements DocxCommandClient {
         decoder: FontDecoder;
     };
     decodeFontFace(bytes: ArrayBuffer | Uint8Array, { codec, dict, maxOutput }: Parameters<FontDecoder>[1]): ReturnType<FontDecoder>;
+    /**
+     * Leaves page text off the canvas while `enabled`, for a host that shows it as HTML, and
+     * answers with the font faces that text needs.
+     */
+    textLayer(enabled: boolean): Promise<DocxPageFonts>;
     protected readonly pending: Map<number, PendingRequest>;
     private watchdog;
     private nextId;

@@ -146,3 +146,37 @@ test('a run painted with ligature glyphs mirrors its characters, joined with the
     .toEqual([['office fifty', '10', '22']]);
   expect(mirror.querySelector('.layout-paragraph')!.textContent).toBe('office fifty');
 });
+
+test('visible text keeps each word in its own box, in the run colour, font and baseline', () => {
+  const visibleText = { fontFamily: (fontId: number) => (fontId === 1 ? 'bo-text-1' : undefined) };
+  const mirror = buildMirrorPage(
+    page(clusters('p1', 10, 'one two', 96, 140, () => ({ color: '#336699' }) as Partial<DisplayPrimitive>)),
+    { ...options, visibleText },
+  );
+  const words = runs(mirror);
+  expect(words.map((word) => word.textContent)).toEqual(['one ', 'two']);
+  expect(mirror.style.opacity).toBe('');
+  expect(mirror.style.visibility).toBe('hidden');
+  for (const word of words) {
+    expect(word.style.visibility).toBe('visible');
+    expect(word.style.color).toBe('#336699');
+    expect(word.style.fontFamily.replace(/"/g, '')).toBe('bo-text-1');
+    expect(word.dataset.fontId).toBe('1');
+    expect(Number(word.dataset.baseline)).toBeGreaterThan(0);
+  }
+});
+
+test('visible text leaves a font unnamed until the host has loaded it', () => {
+  const mirror = buildMirrorPage(page(clusters('p1', 10, 'one', 96, 140)), { ...options, visibleText: {} });
+  const [word] = runs(mirror);
+  expect(word.style.fontFamily).toBe('');
+  expect(word.dataset.visibleText).toBe('');
+});
+
+test('a bullet stays painted, not shown as visible text', () => {
+  const [bullet] = clusters('p1', 10, '•', 96, 140, () => ({ listMarker: true, listMarkerBullet: true }) as Partial<DisplayPrimitive>);
+  const mirror = buildMirrorPage(page([bullet, ...clusters('p1', 11, 'item', 120, 140)]), { ...options, visibleText: {} });
+  const marker = mirror.querySelector<HTMLElement>('[data-bullet-word], .layout-list-marker');
+  expect(marker?.dataset.visibleText).toBeUndefined();
+  expect(mirror.querySelectorAll('[data-visible-text]')).toHaveLength(1);
+});

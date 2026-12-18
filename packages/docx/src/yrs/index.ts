@@ -137,7 +137,7 @@ export * from './stories';
 export type { DocxResolvedPointPosition } from './pointPosition';
 export type { DocxRangeHighlights } from './residentRangeHighlights';
 export type { DocxPresencePeer, DocxPresenceGeometry } from './residentCollaboration';
-export type { DocxDocumentRead, DocxDocumentReadValues } from './residentEngineWorkerProtocol';
+export type { DocxDocumentRead, DocxDocumentReadValues, DocxPageFonts } from './residentEngineWorkerProtocol';
 export type { DocxCommentPatch, DocxReviewSnapshot, DocxReviewTarget, DocxReviewTargetRanges } from './residentReview';
 export type { DocxToolbarMetadata } from './residentToolbarMetadata';
 export type {

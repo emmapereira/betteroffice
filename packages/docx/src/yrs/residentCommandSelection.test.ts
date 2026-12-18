@@ -540,7 +540,7 @@ function workerSelectionHooks(arm: CommandArm, frame: RetainedFrame, buildPages?
   const reservations = source.slice(reservationStart, source.indexOf('\n/**', reservationStart));
   const binding = source.slice(source.indexOf('function bindResidentCommands('), source.indexOf('function replacementCommandInit('));
   const dependencies = {
-    resolveReservations, validReservationsPayload, cellSelectionHeadPosition, canvasPageStack, offscreenDpr: 1, offscreenZoom: 1,
+    resolveReservations, validReservationsPayload, cellSelectionHeadPosition, canvasPageStack, offscreenDpr: 1, offscreenZoom: 1, offscreenPaintText: true,
     session: {
       ...arm.engine, proposalEngine: { version: () => arm.engine.geometryReader.version() },
       selection: () => ({ anchor: arm.state.selection!.anchor, head: arm.state.selection!.focus }),
@@ -923,7 +923,7 @@ test('d2a_worker_vertical_navigation_builds_unbuilt_neighbours_before_chained_ty
   const reservations = source.slice(reservationStart, source.indexOf('\n/**', reservationStart));
   const binding = source.slice(source.indexOf('function bindResidentCommands('), source.indexOf('function replacementCommandInit('));
   const dependencies = {
-    resolveReservations, validReservationsPayload, cellSelectionHeadPosition, canvasPageStack, offscreenDpr: 1, offscreenZoom: 1,
+    resolveReservations, validReservationsPayload, cellSelectionHeadPosition, canvasPageStack, offscreenDpr: 1, offscreenZoom: 1, offscreenPaintText: true,
     session: arm.engine, commandHooksFactory: factory, collaboration: null,
     init: { layoutWithRegions: true, layoutInput: '{}', extras: '{}' } as DocxCommandInitRequest,
     retainedFrame: windowed, retainedLayoutVersion: null, layoutRevision: 0, commandFrameChanges: null,
