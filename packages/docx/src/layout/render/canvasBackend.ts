@@ -44,8 +44,11 @@ export interface DrawPageOptions {
    * by its `relId`, or by its `relationshipId` when it has no `relId`.
    */
   onPictureUnavailable?: (relId: string) => void;
-  /** Leaves text and glyph runs unpainted, except bullets and synthetic bold, for a host that shows the mirror's text instead. */
-  skipText?: boolean;
+  /**
+   * Font ids whose glyph runs a host shows as HTML: those runs stay unpainted, except bullets and
+   * synthetic bold. Text in any other font is painted.
+   */
+  skipText?: ReadonlySet<number>;
 }
 
 /** What a picture that cannot be drawn paints for PNG export: a light box with a border, no text. */
@@ -309,9 +312,8 @@ async function drawPrimitiveCore(
   options: DrawPageOptions
 ): Promise<void> {
   if (
-    options.skipText &&
-    (primitive.kind === 'text' || (primitive.kind === 'glyphRun' && !primitive.syntheticBold)) &&
-    !primitive.listMarkerBullet
+    primitive.kind === 'glyphRun' && options.skipText?.has(primitive.fontId) &&
+    !primitive.syntheticBold && !primitive.listMarkerBullet
   ) {
     return;
   }

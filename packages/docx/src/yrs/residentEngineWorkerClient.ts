@@ -199,11 +199,13 @@ export class ResidentEngineWorkerClient implements DocxCommandClient {
   }
 
   /**
-   * Leaves page text off the canvas while `enabled`, for a host that shows it as HTML, and
-   * answers with the font faces that text needs.
+   * While `enabled`, answers with the font faces page text needs. Given `shownFontIds`, text in
+   * those fonts is left off the canvas from then on, for a host that shows it as HTML.
    */
-  async textLayer(enabled: boolean): Promise<DocxPageFonts> {
-    const response = await this.request({ type: 'textLayer', enabled });
+  async textLayer(enabled: boolean, shownFontIds?: readonly number[]): Promise<DocxPageFonts> {
+    const response = await this.request({
+      type: 'textLayer', enabled, ...(shownFontIds ? { shownFontIds: [...shownFontIds] } : {}),
+    });
     return response.pageFonts ?? { faces: [], aliases: [] };
   }
 

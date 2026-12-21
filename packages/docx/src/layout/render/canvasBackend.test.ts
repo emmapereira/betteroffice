@@ -492,7 +492,7 @@ describe('Canvas skipped text', () => {
   } as unknown as GlyphCache;
 
   it('paints a glyph run only while text is not skipped', async () => {
-    const fills = async (skipText: boolean) => {
+    const fills = async (skipText?: ReadonlySet<number>) => {
       const { ctx } = recordingContext(new Map());
       let count = 0;
       ctx.fill = () => { count++; };
@@ -500,8 +500,9 @@ describe('Canvas skipped text', () => {
       await drawPrimitive(ctx, run, { glyphCache, skipText });
       return count;
     };
-    expect(await fills(false)).toBe(run.glyphs.length);
-    expect(await fills(true)).toBe(0);
+    expect(await fills()).toBe(run.glyphs.length);
+    expect(await fills(new Set([1]))).toBe(0);
+    expect(await fills(new Set([2]))).toBe(run.glyphs.length);
   });
 
   it.each([
@@ -511,7 +512,7 @@ describe('Canvas skipped text', () => {
     const { ctx } = recordingContext(new Map());
     let count = 0;
     ctx.fill = () => { count++; };
-    await drawPrimitive(ctx, { ...run, ...extra }, { glyphCache, skipText: true });
+    await drawPrimitive(ctx, { ...run, ...extra }, { glyphCache, skipText: new Set([1]) });
     expect(count).toBe(run.glyphs.length);
   });
 });

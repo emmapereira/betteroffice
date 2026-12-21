@@ -645,7 +645,9 @@ export const PeerlessDocxEditor = forwardRef<DocxEditorRef, DocxEditorProps>(fun
     const refreshTextFonts = () => {
       if (!textFonts) return;
       void client.textLayer(true).then((fonts) => {
-        if (worker.current === client && !signal.aborted) return textFonts.apply(fonts);
+        if (worker.current === client && !signal.aborted) {
+          return textFonts.apply(fonts, (fontIds) => client.textLayer(true, fontIds));
+        }
       }).catch(() => {});
     };
     refreshTextFonts();

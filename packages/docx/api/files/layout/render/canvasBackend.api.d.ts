@@ -22,8 +22,11 @@ export interface DrawPageOptions {
      * by its `relId`, or by its `relationshipId` when it has no `relId`.
      */
     onPictureUnavailable?: (relId: string) => void;
-    /** Leaves text and glyph runs other than bullets unpainted, for a host that shows the mirror's text instead. */
-    skipText?: boolean;
+    /**
+     * Font ids whose glyph runs a host shows as HTML: those runs stay unpainted, except bullets and
+     * synthetic bold. Text in any other font is painted.
+     */
+    skipText?: ReadonlySet<number>;
 }
 /**
  * Minimal structural view of a canvas element for DPR sizing. Matches
