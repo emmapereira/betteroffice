@@ -504,11 +504,14 @@ describe('Canvas skipped text', () => {
     expect(await fills(true)).toBe(0);
   });
 
-  it('still paints a bullet', async () => {
+  it.each([
+    ['a bullet', { listMarker: true, listMarkerBullet: true }],
+    ['synthetic bold', { syntheticBold: true }],
+  ])('still paints %s', async (_name, extra) => {
     const { ctx } = recordingContext(new Map());
     let count = 0;
     ctx.fill = () => { count++; };
-    await drawPrimitive(ctx, { ...run, listMarker: true, listMarkerBullet: true }, { glyphCache, skipText: true });
+    await drawPrimitive(ctx, { ...run, ...extra }, { glyphCache, skipText: true });
     expect(count).toBe(run.glyphs.length);
   });
 });

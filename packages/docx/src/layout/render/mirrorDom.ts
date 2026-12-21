@@ -1261,6 +1261,7 @@ function coversItsText(run: HTMLElement, text: Text): boolean {
  */
 function joinTextRunElement(open: HTMLElement, next: HTMLElement): boolean {
   if (open.tagName !== next.tagName || open.id || next.id) return false;
+  if ((open.dataset.visibleText === undefined) !== (next.dataset.visibleText === undefined)) return false;
   if (open.dataset.visibleText !== undefined && /\s$/.test(open.textContent ?? '')) return false;
   const openText = open.firstChild;
   const nextText = next.firstChild;
@@ -1592,7 +1593,7 @@ function createMirrorPrimitive(
       applyParagraphMarkGlyph(el, p);
       applyListMarker(el, p, ctx);
       applyDocAttrs(el, p);
-      if (ctx.visibleText && !p.listMarkerBullet) applyVisibleGlyphRun(el, p, ctx.visibleText);
+      if (ctx.visibleText && !p.listMarkerBullet && !p.syntheticBold) applyVisibleGlyphRun(el, p, ctx.visibleText);
       return el;
     }
     case 'rect': {
