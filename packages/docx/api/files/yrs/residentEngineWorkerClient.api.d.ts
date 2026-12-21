@@ -119,10 +119,10 @@ export declare class ResidentEngineWorkerClient implements DocxCommandClient {
     };
     decodeFontFace(bytes: ArrayBuffer | Uint8Array, { codec, dict, maxOutput }: Parameters<FontDecoder>[1]): ReturnType<FontDecoder>;
     /**
-     * Leaves page text off the canvas while `enabled`, for a host that shows it as HTML, and
-     * answers with the font faces that text needs.
+     * While `enabled`, answers with the font faces page text needs. Given `shownFontIds`, text in
+     * those fonts is left off the canvas from then on, for a host that shows it as HTML.
      */
-    textLayer(enabled: boolean): Promise<DocxPageFonts>;
+    textLayer(enabled: boolean, shownFontIds?: readonly number[]): Promise<DocxPageFonts>;
     protected readonly pending: Map<number, PendingRequest>;
     private watchdog;
     private nextId;

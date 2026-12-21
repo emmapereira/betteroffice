@@ -267,7 +267,7 @@ export type DocxEngineWorkerHostModule = {
 export type DocxEngineWorkerRequest =
   | { id: number; type: 'warm'; hostModule?: true }
   | { id: number; type: 'decodeFontFace'; bytes: ArrayBuffer; codec: string; dict?: ArrayBuffer; maxOutput?: number }
-  | { id: number; type: 'textLayer'; enabled: boolean }
+  | { id: number; type: 'textLayer'; enabled: boolean; shownFontIds?: number[] }
   | { id: number; type: 'prepare-save' }
   | { id: number; type: 'openSource'; source: DocxSourceOpenRequest }
   | { id: number; type: 'previewSource'; preview: DocxSourcePreviewOptions & { layoutInput: string } }

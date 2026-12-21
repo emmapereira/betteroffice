@@ -49,3 +49,26 @@ test('a newer apply wins over one still loading', async () => {
   expect(fonts.family(2)).toBeDefined();
   expect(added.size).toBe(1);
 });
+
+test('the canvas is told which fonts loaded before their text shows as HTML', async () => {
+  const fonts = new PageTextFonts();
+  const shown: number[][] = [];
+  await fonts.apply({
+    faces: [{ fontId: 1, bytes: Uint8Array.of(1) }, { fontId: 2, bytes: Uint8Array.of(0) }],
+    aliases: [{ fontId: 3, target: 1 }, { fontId: 4, target: 2 }],
+  }, async (fontIds) => {
+    expect(fonts.family(1)).toBeUndefined();
+    shown.push(fontIds);
+  });
+  expect(shown).toEqual([[1, 3]]);
+  expect(fonts.family(1)).toBeDefined();
+});
+
+test('text stays on the canvas when the canvas cannot be told', async () => {
+  const fonts = new PageTextFonts();
+  await fonts.apply({ faces: [{ fontId: 1, bytes: Uint8Array.of(1) }], aliases: [] }, async () => {
+    throw new Error('worker gone');
+  });
+  expect(fonts.family(1)).toBeUndefined();
+  expect(added.size).toBe(0);
+});

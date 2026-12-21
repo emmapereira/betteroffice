@@ -403,6 +403,7 @@ export type DocxEngineWorkerRequest = {
     id: number;
     type: 'textLayer';
     enabled: boolean;
+    shownFontIds?: number[];
 } | {
     id: number;
     type: 'prepare-save';

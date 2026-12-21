@@ -1045,7 +1045,7 @@ function bindResidentCommands(init: DocxCommandInitRequest): DocxCommandHost {
         const failedImages = new Set<string>();
         const rasterOptions = {
           glyphCache,
-          skipText: !offscreenPaintText,
+          skipText: offscreenPaintText ? undefined : pageTextFontIds,
           async resolveImage(source: string) {
             const hosted = hostImages.get(source);
             if (hosted) return hosted;
@@ -1487,6 +1487,7 @@ function releaseWholeFaceRequests(): void {
 }
 let commandFontSlots: { ids: (number | null)[]; substituteOf: (number | undefined)[] } | null = null;
 let offscreenPaintText = true;
+let pageTextFontIds: ReadonlySet<number> = new Set();
 const pageFontFaces = new Map<number, Uint8Array>();
 const pageFontAliases = new Map<number, number>();
 let pageFontsChangedTimer: ReturnType<typeof setTimeout> | null = null;
@@ -1830,8 +1831,12 @@ function trapped(id: number, error: Error): void {
 
 async function handle(request: ScheduledRequest): Promise<void> {
   if (request.type === 'textLayer') {
-    const changed = offscreenPaintText === request.enabled;
+    const shown = !request.enabled ? new Set<number>()
+      : request.shownFontIds ? new Set(request.shownFontIds) : pageTextFontIds;
+    const changed = offscreenPaintText === request.enabled || shown.size !== pageTextFontIds.size ||
+      [...shown].some((fontId) => !pageTextFontIds.has(fontId));
     offscreenPaintText = !request.enabled;
+    pageTextFontIds = shown;
     if (changed && offscreenCanvases.size > 0) await replayOffscreen(true);
     reply({ id: request.id, ok: true, pageFonts: {
       faces: [...pageFontFaces].map(([fontId, bytes]) => ({ fontId, bytes: bytes.slice() })),
@@ -4200,7 +4205,7 @@ async function replayOffscreen(
       rasterizePage(
         resolvedBuffer,
         page,
-        { glyphCache: glyphCache ?? undefined, skipText: !offscreenPaintText, ...(images ? { resolveImage: images.resolve } : {}) },
+        { glyphCache: glyphCache ?? undefined, skipText: offscreenPaintText ? undefined : pageTextFontIds, ...(images ? { resolveImage: images.resolve } : {}) },
         offscreenDpr,
         offscreenZoom
       ).then(() => ({ canvas, buffer: resolvedBuffer, pageId }))

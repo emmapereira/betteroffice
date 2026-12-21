@@ -21,7 +21,11 @@ export class PageTextFonts {
     return () => { this.listeners.delete(listener); };
   }
 
-  async apply(fonts: DocxPageFonts): Promise<void> {
+  /**
+   * Loads `fonts`, then awaits `show` with the ids that loaded so the canvas stops painting their
+   * text, and only then shows that text as HTML. Text in a font that fails to load stays painted.
+   */
+  async apply(fonts: DocxPageFonts, show?: (fontIds: number[]) => Promise<unknown>): Promise<void> {
     const generation = ++this.generation;
     const loaded = await Promise.all(fonts.faces.map(async ({ fontId, bytes }) => {
       const family = `${this.prefix}-${generation}-${fontId}`;
@@ -33,6 +37,14 @@ export class PageTextFonts {
         return null;
       }
     }));
+    if (generation !== this.generation) return;
+    const loadedIds = new Set(loaded.flatMap((entry) => (entry ? [entry.fontId] : [])));
+    const shown = [...loadedIds, ...fonts.aliases.filter(({ target }) => loadedIds.has(target)).map(({ fontId }) => fontId)];
+    try {
+      await show?.(shown);
+    } catch {
+      return;
+    }
     if (generation !== this.generation) return;
     this.clear();
     for (const entry of loaded) {
