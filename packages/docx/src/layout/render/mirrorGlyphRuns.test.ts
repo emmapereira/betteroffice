@@ -180,3 +180,9 @@ test('a bullet stays painted, not shown as visible text', () => {
   expect(marker?.dataset.visibleText).toBeUndefined();
   expect(mirror.querySelectorAll('[data-visible-text]')).toHaveLength(1);
 });
+
+test('synthetic bold stays painted and apart from the visible words beside it', () => {
+  const bold = clusters('p1', 13, 'bold', 96 + 3 * ADVANCE, 140, () => ({ syntheticBold: true }) as Partial<DisplayPrimitive>);
+  const mirror = buildMirrorPage(page([...clusters('p1', 10, 'and', 96, 140), ...bold]), { ...options, visibleText: {} });
+  expect(runs(mirror).map((run) => [run.textContent, run.dataset.visibleText])).toEqual([['and', ''], ['bold', undefined]]);
+});
