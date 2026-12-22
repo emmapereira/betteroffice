@@ -494,6 +494,7 @@ describe('Canvas text shown as HTML', () => {
   const fills = async (htmlTextFonts?: ReadonlySet<number>) => {
     const { ctx } = recordingContext(new Map());
     let count = 0;
+    ctx.clearRect = () => {};
     ctx.fill = () => { count++; };
     ctx.fillText = () => { count++; };
     await drawDisplayPage(ctx, { pageIndex: 0, width: 600, height: 800, primitives: [run, bold] }, { glyphCache, htmlTextFonts });

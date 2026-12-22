@@ -23,10 +23,10 @@ export interface DrawPageOptions {
      */
     onPictureUnavailable?: (relId: string) => void;
     /**
-     * Font ids whose glyph runs a host shows as HTML: those runs stay unpainted, except bullets and
-     * synthetic bold. Text in any other font is painted.
+     * Font ids a host shows page text in as HTML. `drawDisplayPage` leaves unpainted the runs in these
+     * fonts that `pageTextRuns` hands to HTML; everything else is painted.
      */
-    skipText?: ReadonlySet<number>;
+    htmlTextFonts?: ReadonlySet<number>;
 }
 /**
  * Minimal structural view of a canvas element for DPR sizing. Matches
@@ -97,7 +97,7 @@ export declare function sizeCanvasForPage(canvas: PageCanvasLike, ctx: CanvasRen
 /** Raster every display page without requiring a mounted renderer surface. */
 export declare function rasterizeDisplayListPages(list: DisplayList, options?: DrawPageOptions, devicePixelRatio?: number): Promise<HTMLCanvasElement[]>;
 /** Replays watermark, header/footer, body and note layers. */
-export declare function drawDisplayPage(ctx: CanvasRenderingContext2D, page: DisplayPage, options?: DrawPageOptions): Promise<void>;
+export declare function drawDisplayPage(ctx: CanvasRenderingContext2D, page: DisplayPage, pageOptions?: DrawPageOptions): Promise<void>;
 /** Replays a single primitive; exported for hosts that paint incrementally. */
 export declare function drawPrimitive(ctx: CanvasRenderingContext2D, primitive: DisplayPrimitive, options?: DrawPageOptions): Promise<void>;
 /** Paints one glyph run synchronously, exactly as page rasterization does. */

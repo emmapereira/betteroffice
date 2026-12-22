@@ -41,6 +41,7 @@ files/layout/render/glyphOutlineWasm.api.d.ts
 files/layout/render/index.api.d.ts
 files/layout/render/interactiveOverlay.api.d.ts
 files/layout/render/mirrorDom.api.d.ts
+files/layout/render/pageText.api.d.ts
 files/layout/render/png.api.d.ts
 files/layout/render/rustDisplayList.api.d.ts
 files/layout/render/yrsSidebarProjection.api.d.ts
