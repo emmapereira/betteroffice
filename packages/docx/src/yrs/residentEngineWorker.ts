@@ -1755,7 +1755,7 @@ async function runRequest(request: ScheduledRequest): Promise<void> {
     if (commandHost && request.type !== 'edit' && request.type !== 'checkpoint' &&
       request.type !== 'commandInit' && request.type !== 'requestFullFrame' &&
       request.type !== 'commandUpdate' && request.type !== 'buildPages' && request.type !== 'commandViewport' &&
-      request.type !== 'decodeFontFace' && request.type !== 'textLayer') {
+      request.type !== 'decodeFontFace') {
       await commandHost.withFrameWork(() => handle(request));
     } else await handle(request);
     primeSaveSeedStatesOnce();
