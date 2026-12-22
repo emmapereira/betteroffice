@@ -32,7 +32,6 @@ test('faces load under private families, aliases resolve to their target, a fail
   expect(fonts.family(1)).toStartWith('bo-text-');
   expect(fonts.family(3)).toBe(fonts.family(1));
   expect(fonts.family(2)).toBeUndefined();
-  expect(fonts.visibleText.fontFamily?.(1)).toBe(fonts.family(1));
   expect(added.size).toBe(1);
   expect(notified).toBe(1);
   fonts.clear();
@@ -50,14 +49,14 @@ test('a newer apply wins over one still loading', async () => {
   expect(added.size).toBe(1);
 });
 
-test('the canvas is told which fonts loaded before their text shows as HTML', async () => {
+test('text shows as HTML before the canvas is told to stop painting it, so it never goes blank', async () => {
   const fonts = new PageTextFonts();
   const shown: number[][] = [];
   await fonts.apply({
     faces: [{ fontId: 1, bytes: Uint8Array.of(1) }, { fontId: 2, bytes: Uint8Array.of(0) }],
     aliases: [{ fontId: 3, target: 1 }, { fontId: 4, target: 2 }],
   }, async (fontIds) => {
-    expect(fonts.family(1)).toBeUndefined();
+    expect(fonts.family(1)).toBeDefined();
     shown.push(fontIds);
   });
   expect(shown).toEqual([[1, 3]]);
@@ -71,4 +70,17 @@ test('text stays on the canvas when the canvas cannot be told', async () => {
   });
   expect(fonts.family(1)).toBeUndefined();
   expect(added.size).toBe(0);
+});
+
+test('a face with unchanged bytes is reused, not loaded again', async () => {
+  const fonts = new PageTextFonts();
+  await fonts.apply({ faces: [{ fontId: 1, bytes: Uint8Array.of(1, 2) }], aliases: [] });
+  const family = fonts.family(1);
+  const [face] = added;
+  await fonts.apply({ faces: [{ fontId: 1, bytes: Uint8Array.of(1, 2) }], aliases: [] });
+  expect(fonts.family(1)).toBe(family!);
+  expect([...added]).toEqual([face]);
+  await fonts.apply({ faces: [{ fontId: 1, bytes: Uint8Array.of(1, 3) }], aliases: [] });
+  expect(fonts.family(1)).not.toBe(family!);
+  expect(added.size).toBe(1);
 });

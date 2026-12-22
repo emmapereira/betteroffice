@@ -1,3 +1,4 @@
+import { PageTextOverlay } from '../PageTextOverlay';
 import { Fragment, memo, useCallback, useEffect, useInsertionEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type PointerEvent, type ReactElement, type ReactNode, type RefObject } from 'react';
 import type { DocxEchoRect } from '@betteroffice/docx/worker';
 import type { DocxCommandPageIdentity } from '@betteroffice/docx/worker';
@@ -79,7 +80,7 @@ function provisionalTextHitAtPoint(page: PageGeometry, x: number, y: number, cac
   } finally {}
 }
 
-const PeerlessPage = memo(function PeerlessPage({ geometry, canvasForPage, visible, noteAnchorRevision, hold, fullMirror }: {
+const PeerlessPage = memo(function PeerlessPage({ geometry, canvasForPage, visible, revision, noteAnchorRevision, hold, fullMirror }: {
   geometry: PageGeometry;
   canvasForPage(page: DocxCommandPageIdentity): HTMLCanvasElement | null;
   visible: boolean;
@@ -107,7 +108,8 @@ const PeerlessPage = memo(function PeerlessPage({ geometry, canvasForPage, visib
     className="paged-editor__page canvas-page"
     style={{ position: 'absolute', left: geometry.bounds.x, top: geometry.bounds.y, width: geometry.bounds.width, height: geometry.bounds.height, background: 'white', touchAction: 'manipulation', cursor: 'text',
       contentVisibility: 'auto', containIntrinsicSize: `${geometry.bounds.width}px ${geometry.bounds.height}px` }}
-  >{geometry.displayPage && <CanvasPageMirror page={geometry.displayPage} active={visible && fullMirror} visible={visible}
+  >{visible && geometry.displayPage && <PageTextOverlay page={geometry.displayPage} revision={revision} />}
+  {geometry.displayPage && <CanvasPageMirror page={geometry.displayPage} active={visible && fullMirror} visible={visible}
     noteAnchorRevision={noteAnchorRevision} hold={hold} />}</div>;
 }, (previous, next) => previous.canvasForPage === next.canvasForPage &&
   previous.visible === next.visible && previous.hold === next.hold && previous.fullMirror === next.fullMirror &&

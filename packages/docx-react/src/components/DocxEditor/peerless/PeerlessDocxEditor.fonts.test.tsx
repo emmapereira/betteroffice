@@ -62,7 +62,7 @@ async function openFontConnection(hold = false, fontKeys: readonly string[] = ['
     if (hold) await new Promise((_, reject) => controller.signal.addEventListener('abort', () => reject(new Error('aborted')), { once: true }));
   };
   const client = {
-    onFontEnvironment: () => () => {}, onMemory: () => () => {}, onFontRequirementsHint: () => () => {},
+    onFontEnvironment: () => () => {}, onPageFontsChange: () => () => {}, onMemory: () => () => {}, onFontRequirementsHint: () => () => {},
     fontRuntime: {}, prewarm: async () => { order.push('prewarm'); }, openSource: async () => ({ document: { package: { document: { comments: [] }, settings: {} } } }), fontRequirements: async () => '[]',
     async commandInit(value: DocxCommandInitRequest) {
       await initialize(value);
@@ -113,7 +113,7 @@ async function openFontConnection(hold = false, fontKeys: readonly string[] = ['
     customWorkerFontFaces,
     decodeSvgMedia,
     createDocxCommandConnection,
-    discardCommandPresentation: () => {}, textFonts: null,
+    discardCommandPresentation: () => {}, textFontsRef: { current: null }, refreshTextFonts: { current: () => {} },
     settings: { current: { readOnly: false, fonts: configured.fonts, preloadFontScripts: configured.fill, measurementFontProvider: configured.provider } }, identity: {}, retained: {}, retainedObjects: {}, pageIndexes: {}, prepared: {}, geometrySources: {},
   };
   const open = new Function(...Object.keys(dependencies), `${body}\nreturn open;`)(...Object.values(dependencies)) as

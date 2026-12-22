@@ -181,8 +181,14 @@ export const PeerlessDocxEditor = forwardRef<DocxEditorRef, DocxEditorProps>(fun
   const openContext = useRef<{ signal: AbortSignal; getRasterScale?: () => number } | null>(null);
   const sourceComments = useRef<NonNullable<DocxEditorProps['comments']>>([]);
   const [zoom, setZoom] = useState(() => clampZoom(initialZoom ?? 1));
-  const [textFonts] = useState(() => props.textRendering === 'dom' ? new PageTextFonts() : null);
-  useEffect(() => () => textFonts?.clear(), [textFonts]);
+  const textFonts = useMemo(() => props.textRendering === 'dom' ? new PageTextFonts() : null, [props.textRendering]);
+  const textFontsRef = useRef(textFonts);
+  const refreshTextFonts = useRef<() => void>(() => {});
+  useLayoutEffect(() => {
+    textFontsRef.current = textFonts;
+    refreshTextFonts.current();
+    return () => textFonts?.clear();
+  }, [textFonts]);
   const { t } = useTranslation();
   const [tableGridlines, setTableGridlines] = useState(props.showTableGridlines === true);
   const [dragSelecting, setDragSelecting] = useState(false);
@@ -642,22 +648,28 @@ export const PeerlessDocxEditor = forwardRef<DocxEditorRef, DocxEditorProps>(fun
     const client = (resume ? null : takePreloadedResidentEngineWorker()) ?? new ResidentEngineWorkerClient();
     const collaboration = workerCollaboration.begin(client);
     worker.current = client;
-    const refreshTextFonts = () => {
-      if (!textFonts) return;
-      void client.textLayer(true).then((fonts) => {
-        if (worker.current === client && !signal.aborted) {
-          return textFonts.apply(fonts, (fontIds) => client.textLayer(true, fontIds));
+    const refreshPageText = () => {
+      if (worker.current !== client || signal.aborted) return;
+      const fonts = textFontsRef.current;
+      if (!fonts) {
+        void client.textLayer(false).catch(() => {});
+        return;
+      }
+      void client.textLayer(true).then((pageFonts) => {
+        if (worker.current === client && !signal.aborted && textFontsRef.current === fonts) {
+          return fonts.apply(pageFonts, (fontIds) => client.textLayer(true, fontIds));
         }
       }).catch(() => {});
     };
-    refreshTextFonts();
-    const stopPageFonts = textFonts ? client.onPageFontsChange(() => {
-      if (worker.current === client && !signal.aborted) refreshTextFonts();
-    }) : () => {};
+    refreshTextFonts.current = refreshPageText;
+    if (textFontsRef.current) refreshPageText();
+    const stopPageFonts = client.onPageFontsChange(() => {
+      if (textFontsRef.current) refreshPageText();
+    });
     const stopFonts = client.onFontEnvironment(event => {
       if (worker.current !== client || signal.aborted) return;
       controller.fontEnvironment(event);
-      refreshTextFonts();
+      if (textFontsRef.current) refreshPageText();
     });
     const stopMemory = client.onMemory(samples => {
       if (worker.current === client && !signal.aborted) controller.memory(samples);
@@ -703,6 +715,7 @@ export const PeerlessDocxEditor = forwardRef<DocxEditorRef, DocxEditorProps>(fun
       if (releaseResident.current === abort) releaseResident.current = null;
       svgImages?.close();
       stopFonts(); stopPageFonts(); stopMemory(); stopRequirements(); disposeFonts(); client.destroy();
+      if (refreshTextFonts.current === refreshPageText) refreshTextFonts.current = () => {};
       if (worker.current === client) { worker.current = null; fontAbort.current?.abort(); fontJob.current = null; fontSource.current = null; }
     };
     signal.addEventListener('abort', abort, { once: true });
@@ -910,7 +923,7 @@ export const PeerlessDocxEditor = forwardRef<DocxEditorRef, DocxEditorProps>(fun
       svgImages?.close();
       disposeFonts();
     }
-  }, [controller, workerCollaboration.openOptions, workerCollaboration.begin, workerCollaboration.opened, textFonts]);
+  }, [controller, workerCollaboration.openOptions, workerCollaboration.begin, workerCollaboration.opened]);
   const openConnection = useCallback((input: PeerlessDocumentSource, signal: AbortSignal, getRasterScale?: () => number) => {
     signal.throwIfAborted();
     active.current = null;
