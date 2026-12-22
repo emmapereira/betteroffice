@@ -32,6 +32,8 @@ export {
 
 export { loadGlyphOutlineProvider } from './glyphOutlineWasm';
 
+export { pageTextRuns, type PageTextWord } from './pageText';
+
 export {
   buildMirrorPage,
   buildMirrorPageLinks,
@@ -44,7 +46,6 @@ export {
   updateMirrorPage,
   MIRROR_CLASS_NAMES,
   type BuildMirrorPageOptions,
-  type MirrorVisibleText,
   type MirrorLabels,
 } from './mirrorDom';
 

@@ -20,13 +20,11 @@ import {
   reduceMirrorToText,
   updateMirrorPage,
   type DisplayPage,
-  type MirrorVisibleText,
 } from '@betteroffice/docx/layout/render';
 import type { TFunction } from '@betteroffice/docx-i18n';
 import { useTranslation } from '../../i18n';
 import { usePageChrome, type PageChromeHandle, type PageChromeHold } from './usePageChrome';
 import { followMirrorLink, MirrorLinkRouteContext } from './mirrorLinkRoute';
-import { alignVisibleText, PageTextFontsContext } from './pageTextLayer';
 
 const mirrorLabels = (page: DisplayPage, t: TFunction) => ({
   labels: {
@@ -38,13 +36,10 @@ const mirrorLabels = (page: DisplayPage, t: TFunction) => ({
     bullet: t('a11y.bulletMarker'),
   },
 });
-const mirrorBuilders = (visibleText?: MirrorVisibleText) => ({
-  make: (page: DisplayPage, t: TFunction): HTMLElement =>
-    buildMirrorPage(page, { ...mirrorLabels(page, t), visibleText }),
-  update: (mirror: HTMLElement, page: DisplayPage, t: TFunction): boolean =>
-    updateMirrorPage(mirror, page, { ...mirrorLabels(page, t), visibleText }),
-});
-const canvasBuilders = mirrorBuilders();
+const makeMirror = (page: DisplayPage, t: TFunction): HTMLElement =>
+  buildMirrorPage(page, mirrorLabels(page, t));
+const updateMirror = (mirror: HTMLElement, page: DisplayPage, t: TFunction): boolean =>
+  updateMirrorPage(mirror, page, mirrorLabels(page, t));
 const makeMirrorText = (
   page: DisplayPage,
   t: TFunction,
@@ -85,13 +80,6 @@ export function CanvasPageMirror({
   const hostRef = useRef<HTMLDivElement>(null);
   const { t } = useTranslation();
   const linkRoute = useContext(MirrorLinkRouteContext);
-  const textFonts = useContext(PageTextFontsContext);
-  const builders = textFonts ? mirrorBuilders(textFonts.visibleText) : canvasBuilders;
-  useEffect(() => {
-    const host = hostRef.current;
-    if (!host || !textFonts) return;
-    return alignVisibleText(host, textFonts);
-  }, [textFonts]);
   useEffect(() => {
     const host = hostRef.current;
     if (!host) return;
@@ -110,8 +98,8 @@ export function CanvasPageMirror({
     rebuildAtOnce: visible,
     urgentRevision: noteAnchorRevision,
     register,
-    make: builders.make,
-    update: builders.update,
+    make: makeMirror,
+    update: updateMirror,
     fallback: makeMirrorText,
   });
 

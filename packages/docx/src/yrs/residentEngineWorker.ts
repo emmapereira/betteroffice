@@ -1045,7 +1045,7 @@ function bindResidentCommands(init: DocxCommandInitRequest): DocxCommandHost {
         const failedImages = new Set<string>();
         const rasterOptions = {
           glyphCache,
-          skipText: offscreenPaintText ? undefined : pageTextFontIds,
+          htmlTextFonts: offscreenPaintText ? undefined : pageTextFontIds,
           async resolveImage(source: string) {
             const hosted = hostImages.get(source);
             if (hosted) return hosted;
@@ -4205,7 +4205,7 @@ async function replayOffscreen(
       rasterizePage(
         resolvedBuffer,
         page,
-        { glyphCache: glyphCache ?? undefined, skipText: offscreenPaintText ? undefined : pageTextFontIds, ...(images ? { resolveImage: images.resolve } : {}) },
+        { glyphCache: glyphCache ?? undefined, htmlTextFonts: offscreenPaintText ? undefined : pageTextFontIds, ...(images ? { resolveImage: images.resolve } : {}) },
         offscreenDpr,
         offscreenZoom
       ).then(() => ({ canvas, buffer: resolvedBuffer, pageId }))

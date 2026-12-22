@@ -481,39 +481,29 @@ describe('Canvas glyph baselines', () => {
   });
 });
 
-describe('Canvas skipped text', () => {
+describe('Canvas text shown as HTML', () => {
   const run: GlyphRunPrimitive = {
     kind: 'glyphRun', fontId: 1, size: 16, color: '#000000', text: 'ab',
     docStart: 1, docEnd: 3,
-    glyphs: [{ id: 1, x: 10, y: 100, cluster: 0 }, { id: 2, x: 18, y: 100, cluster: 1 }],
+    glyphs: [{ id: 1, x: 10, y: 100, cluster: 0, advance: 8 }, { id: 2, x: 18, y: 100, cluster: 1, advance: 8 }],
   };
+  const bold: GlyphRunPrimitive = { ...run, syntheticBold: true, glyphs: run.glyphs.map((g) => ({ ...g, y: 140 })) };
   const glyphCache = {
     get: () => ({ path: { width: 2048, height: 2048 }, upem: 2048 }),
   } as unknown as GlyphCache;
-
-  it('paints a glyph run only while text is not skipped', async () => {
-    const fills = async (skipText?: ReadonlySet<number>) => {
-      const { ctx } = recordingContext(new Map());
-      let count = 0;
-      ctx.fill = () => { count++; };
-      ctx.fillText = () => { count++; };
-      await drawPrimitive(ctx, run, { glyphCache, skipText });
-      return count;
-    };
-    expect(await fills()).toBe(run.glyphs.length);
-    expect(await fills(new Set([1]))).toBe(0);
-    expect(await fills(new Set([2]))).toBe(run.glyphs.length);
-  });
-
-  it.each([
-    ['a bullet', { listMarker: true, listMarkerBullet: true }],
-    ['synthetic bold', { syntheticBold: true }],
-  ])('still paints %s', async (_name, extra) => {
+  const fills = async (htmlTextFonts?: ReadonlySet<number>) => {
     const { ctx } = recordingContext(new Map());
     let count = 0;
     ctx.fill = () => { count++; };
-    await drawPrimitive(ctx, { ...run, ...extra }, { glyphCache, skipText: new Set([1]) });
-    expect(count).toBe(run.glyphs.length);
+    ctx.fillText = () => { count++; };
+    await drawDisplayPage(ctx, { pageIndex: 0, width: 600, height: 800, primitives: [run, bold] }, { glyphCache, htmlTextFonts });
+    return count;
+  };
+
+  it('leaves out only the runs HTML shows, in fonts the host loaded', async () => {
+    expect(await fills()).toBe(4);
+    expect(await fills(new Set([1]))).toBe(2);
+    expect(await fills(new Set([2]))).toBe(4);
   });
 });
 

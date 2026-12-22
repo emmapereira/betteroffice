@@ -20,6 +20,7 @@ import type {
 } from './displayList';
 import type { GlyphCache } from '../../../../../shared/glyphCache';
 import { glyphRunRect, textRunRect, type GeoRect } from './displayListGeometry';
+import { pageTextRuns } from './pageText';
 
 /**
  * Resolves an image relationship id to a drawable source. Media decode stays
@@ -45,11 +46,13 @@ export interface DrawPageOptions {
    */
   onPictureUnavailable?: (relId: string) => void;
   /**
-   * Font ids whose glyph runs a host shows as HTML: those runs stay unpainted, except bullets and
-   * synthetic bold. Text in any other font is painted.
+   * Font ids a host shows page text in as HTML. `drawDisplayPage` leaves unpainted the runs in these
+   * fonts that `pageTextRuns` hands to HTML; everything else is painted.
    */
-  skipText?: ReadonlySet<number>;
+  htmlTextFonts?: ReadonlySet<number>;
 }
+
+type PaintOptions = DrawPageOptions & { htmlTextRuns?: ReadonlySet<DisplayPrimitive> };
 
 /** What a picture that cannot be drawn paints for PNG export: a light box with a border, no text. */
 const PLACEHOLDER_FILL = 'rgb(242, 242, 242)';
@@ -242,8 +245,12 @@ export async function rasterizeDisplayListPages(
 export async function drawDisplayPage(
   ctx: CanvasRenderingContext2D,
   page: DisplayPage,
-  options: DrawPageOptions = {}
+  pageOptions: DrawPageOptions = {}
 ): Promise<void> {
+  const fonts = pageOptions.htmlTextFonts;
+  const options: PaintOptions = fonts?.size
+    ? { ...pageOptions, htmlTextRuns: new Set([...pageTextRuns(page).keys()].filter((run) => fonts.has(run.fontId))) }
+    : pageOptions;
   ctx.clearRect(0, 0, page.width, page.height);
   if (page.background) {
     ctx.fillStyle = page.background;
@@ -311,12 +318,7 @@ async function drawPrimitiveCore(
   primitive: DisplayPrimitive,
   options: DrawPageOptions
 ): Promise<void> {
-  if (
-    primitive.kind === 'glyphRun' && options.skipText?.has(primitive.fontId) &&
-    !primitive.syntheticBold && !primitive.listMarkerBullet
-  ) {
-    return;
-  }
+  if ((options as PaintOptions).htmlTextRuns?.has(primitive)) return;
   const families = options.fontFamilies;
   switch (primitive.kind) {
     case 'text':
