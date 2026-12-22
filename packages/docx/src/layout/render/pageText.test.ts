@@ -66,7 +66,7 @@ describe('pageTextRuns', () => {
     expect(runs.has(over)).toBe(false);
   });
 
-  it('leaves body text on the canvas under a watermark only when the watermark is painted after it', () => {
+  it('keeps header text in HTML under a watermark painted before it', () => {
     const header = run('header', 10, 20);
     const watermark = { kind: 'shape', x: 0, y: 0, w: 600, h: 800 } as unknown as DisplayPrimitive;
     const runs = pageTextRuns(page([watermark], {
