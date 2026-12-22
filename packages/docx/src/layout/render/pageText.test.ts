@@ -60,7 +60,7 @@ describe('pageTextRuns', () => {
     const under = run('under', 10, 20);
     const over = run('over', 10, 120);
     const picture = (y: number): DisplayPrimitive =>
-      ({ kind: 'image', x: 0, y, w: 100, h: 30, src: 'a.png' }) as DisplayPrimitive;
+      ({ kind: 'image', x: 0, y, w: 100, h: 30, src: 'a.png' }) as unknown as DisplayPrimitive;
     const runs = pageTextRuns(page([picture(0), under, over, picture(100)]));
     expect(runs.has(under)).toBe(true);
     expect(runs.has(over)).toBe(false);
